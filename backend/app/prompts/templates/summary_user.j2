@@ -1,0 +1,8 @@
+{% if existing_summary and existing_summary | trim | length > 0 %}
+Existing Summary:
+{{ existing_summary | trim }}
+
+{% endif %}
+New Older Messages to Integrate:
+{{ older_text | trim }}
+
