@@ -1,21 +1,17 @@
 import logging
 from typing import Optional
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from app.config import settings
 from app.database import get_pool
 from app.prompts import get_summary_system_prompt, get_summary_user_prompt
+from app.services.llm_factory import get_chat_model
 
 logger = logging.getLogger("summary_service")
 
 # Summary prompt loaded from Jinja2 templates (app/prompts/templates/summary_system.j2)
 SUMMARY_SYSTEM_PROMPT = get_summary_system_prompt()
 
-_summarizer_llm = ChatGoogleGenerativeAI(
-    model=settings.GEMINI_MODEL,
-    temperature=0.2,
-    api_key=settings.GOOGLE_API_KEY,
-)
+_summarizer_llm = get_chat_model(temperature=0.2)
 
 async def maybe_update_summary(conv_id: str) -> Optional[str]:
     """

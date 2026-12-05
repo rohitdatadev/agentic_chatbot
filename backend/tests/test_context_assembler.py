@@ -1,6 +1,6 @@
 import pytest
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
-from app.services import context_assembler
+from app.memory import context_assembler
 from app.prompts import get_system_prompt
 
 def test_system_prompt_empty_sections():

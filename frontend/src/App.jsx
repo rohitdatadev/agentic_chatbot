@@ -57,6 +57,7 @@ export default function App() {
   // Conversations / Threads state
   const [threads, setThreads] = useState([]);
   const [activeThreadId, setActiveThreadId] = useState(null);
+  const [pendingApproval, setPendingApproval] = useState(null);
 
   // UI state
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -248,14 +249,21 @@ export default function App() {
       let finalContent = '';
       let generatedTitle = null;
 
+      let approvalRequired = false;
+
       if (settings.type === 'api') {
         // Stream from FastAPI + LangGraph
         const streamResult = await streamFromApi(currentThreadId, textToSend, controller.signal);
         finalContent = streamResult.content;
         generatedTitle = streamResult.title;
+        approvalRequired = Boolean(streamResult.approvalRequired);
       } else {
         // Local simulation fallback
         finalContent = await simulateLocalStream(textToSend, controller.signal);
+      }
+
+      if (approvalRequired && !finalContent) {
+        return;
       }
 
       const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
@@ -324,19 +332,7 @@ export default function App() {
     }
   };
 
-  // SSE Stream Consumer for FastAPI + LangGraph Backend
-  const streamFromApi = async (threadId, prompt, signal) => {
-    // Single source of truth: send only thread_id and prompt
-    const response = await fetch(settings.endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        thread_id: threadId,
-        content: prompt,
-      }),
-      signal,
-    });
-
+  const consumeSseStream = async (response, threadId) => {
     if (!response.ok) {
       throw new Error(`Server returned HTTP ${response.status}: ${response.statusText}`);
     }
@@ -345,6 +341,7 @@ export default function App() {
     const decoder = new TextDecoder();
     let accumulated = '';
     let autoTitle = null;
+    let approvalRequired = false;
     let partialChunk = '';
 
     readLoop: while (true) {
@@ -367,6 +364,33 @@ export default function App() {
           }
           try {
             const parsed = JSON.parse(dataStr);
+            if (parsed.tool_status && !accumulated) {
+              const labelMap = {
+                google_news_search: 'Searching Google News',
+                web_search: 'Searching the web',
+                fetch_webpage: 'Reading webpage',
+                list_dir: 'Listing workspace directory',
+                read_file: 'Reading file',
+                search_files: 'Searching workspace files',
+                write_file: 'Writing file',
+                edit_file: 'Editing file',
+                run_command: 'Running command',
+                run_browser_task: 'Running browser task',
+                open_browser_for_login: 'Waiting for browser login',
+              };
+              const label = labelMap[parsed.tool_status.tool] || `Running ${parsed.tool_status.tool}`;
+              if (parsed.tool_status.status === 'running') {
+                setCurrentStreamingContent(`*${label}...*`);
+              }
+            }
+            if (parsed.approval_required) {
+              approvalRequired = true;
+              setPendingApproval({ threadId, ...parsed.approval_required });
+            }
+            if (parsed.error) {
+              accumulated += `\n\n**Error:** ${parsed.error}`;
+              setCurrentStreamingContent(accumulated);
+            }
             if (parsed.delta) {
               accumulated += parsed.delta;
               setCurrentStreamingContent(accumulated);
@@ -391,7 +415,82 @@ export default function App() {
       await reader.cancel();
     } catch (_) {}
 
-    return { content: accumulated, title: autoTitle };
+    return { content: accumulated, title: autoTitle, approvalRequired };
+  };
+
+  // SSE Stream Consumer for FastAPI + LangGraph Backend
+  const streamFromApi = async (threadId, prompt, signal) => {
+    const response = await fetch(settings.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        thread_id: threadId,
+        content: prompt,
+      }),
+      signal,
+    });
+    return consumeSseStream(response, threadId);
+  };
+
+  const handleApprovalDecision = async (approved) => {
+    if (!pendingApproval) return;
+    const { threadId } = pendingApproval;
+    setPendingApproval(null);
+    setIsGenerating(true);
+    setCurrentStreamingContent(approved ? '*Executing approved action...*' : '*Rejecting action...*');
+    const startTime = performance.now();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const response = await fetch(`${BACKEND_BASE}/api/approvals`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ thread_id: threadId, approved }),
+        signal: controller.signal,
+      });
+      const streamResult = await consumeSseStream(response, threadId);
+      if (streamResult.approvalRequired && !streamResult.content) {
+        return;
+      }
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+      const assistantMessage = {
+        id: `msg_ast_${Date.now()}`,
+        conversation_id: threadId,
+        role: 'assistant',
+        content: streamResult.content,
+        latency: `${elapsed}s`,
+        created_at: new Date().toISOString(),
+      };
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === threadId
+            ? { ...t, messages: [...(t.messages || []), assistantMessage] }
+            : t
+        )
+      );
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        const errorMessage = {
+          id: `msg_err_${Date.now()}`,
+          conversation_id: threadId,
+          role: 'assistant',
+          content: `⚠️ **Error**: ${err.message || 'Approval request failed.'}`,
+          created_at: new Date().toISOString(),
+        };
+        setThreads((prev) =>
+          prev.map((t) =>
+            t.id === threadId
+              ? { ...t, messages: [...(t.messages || []), errorMessage] }
+              : t
+          )
+        );
+      }
+    } finally {
+      setIsGenerating(false);
+      setCurrentStreamingContent('');
+      abortControllerRef.current = null;
+    }
   };
 
   // Local simulated stream fallback
@@ -445,6 +544,61 @@ export default function App() {
             />
           )}
         </section>
+
+        {pendingApproval && pendingApproval.threadId === activeThreadId && (
+          <div
+            style={{
+              margin: '0 auto 10px',
+              maxWidth: '760px',
+              width: 'calc(100% - 32px)',
+              padding: '12px 16px',
+              borderRadius: '10px',
+              border: '1px solid rgba(245, 158, 11, 0.4)',
+              background: 'rgba(245, 158, 11, 0.08)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+            }}
+          >
+            <div style={{ fontSize: '0.9rem' }}>
+              <strong>Approval Required ({pendingApproval.action}):</strong>{' '}
+              <span>{pendingApproval.summary}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => handleApprovalDecision(true)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: '#16a34a',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApprovalDecision(false)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(239, 68, 68, 0.5)',
+                  background: 'transparent',
+                  color: '#ef4444',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        )}
 
         <Composer
           input={input}

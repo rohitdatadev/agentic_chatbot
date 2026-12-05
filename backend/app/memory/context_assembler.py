@@ -4,7 +4,7 @@ import tiktoken
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
 from app.config import settings
 from app.database import get_pool
-from app.services import memory_service, embedding_service
+from app.memory import memory_service, embedding_service
 from app.prompts import get_system_prompt
 
 logger = logging.getLogger("context_assembler")
@@ -76,7 +76,7 @@ async def assemble_context(conv_id: str, current_user_query: str) -> List[BaseMe
 
     # 2. Vector search for older relevant turns outside the recent window
     retrieved_turns = []
-    if current_user_query.strip():
+    if settings.ENABLE_EMBEDDING_MEMORY and current_user_query.strip():
         retrieved_turns = await embedding_service.search_relevant_historical_messages(
             conv_id=conv_id,
             query=current_user_query,

@@ -1,11 +1,11 @@
-from app.graph import workflow
+from app.agent import graph
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import init_db, close_db
-from app.routes import chat_router, conversations_router
+from app.routes import approvals_router, chat_router, conversations_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -48,6 +48,7 @@ app.add_middleware(
 # Mount modular routers
 app.include_router(chat_router.router)
 app.include_router(conversations_router.router)
+app.include_router(approvals_router.router)
 
 @app.get("/health")
 async def health_check():

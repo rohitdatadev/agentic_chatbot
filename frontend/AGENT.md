@@ -29,4 +29,4 @@ React 19 + Vite single-page chat interface communicating with the FastAPI backen
 ## Backend Integration
 
 - Expects FastAPI backend running at `http://127.0.0.1:8000` (CORS enabled for dev).
-- Streams assistant responses via SSE from `/api/chat` and fetches/manages threads via conversation endpoints.
+- Streams assistant responses via SSE from `/api/chat` (handling `delta`, `title`, `tool_status` live progress labels, `approval_required` HITL prompts, and `error` payloads) and resumes approvals via `POST /api/approvals`.

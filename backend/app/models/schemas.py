@@ -14,6 +14,8 @@ class ChatRequest(BaseModel):
     thread_id: str = Field(default="default-thread", description="Unique ID of the conversation thread")
     content: Optional[str] = Field(default=None, description="Latest message prompt from the user")
     messages: Optional[List[Any]] = Field(default=None, description="Optional legacy list of chat messages")
+    provider: Optional[str] = Field(default=None, description="Optional LLM provider override ('google' or 'portkey')")
+    model: Optional[str] = Field(default=None, description="Optional model override (e.g. '@slug/model')")
 
     def get_prompt_text(self) -> str:
         if self.content and self.content.strip():

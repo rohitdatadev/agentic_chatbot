@@ -61,7 +61,7 @@ async def delete_conversation(conv_id: str):
 @router.get("/{conv_id}/memories")
 async def get_conversation_memories(conv_id: str):
     """Retrieves active structured memories and rolling summary for a conversation."""
-    from app.services import memory_service
+    from app.memory import memory_service
     conv = await conversation_service.get_conversation(conv_id)
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")

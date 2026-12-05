@@ -1,15 +1,11 @@
 import asyncio
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from app.config import settings
 from app.services.conversation_service import rename_conversation, get_conversation
+from app.services.llm_factory import get_chat_model
 from app.prompts import get_titling_prompt
 
-titling_model = ChatGoogleGenerativeAI(
-    model=settings.GEMINI_MODEL,
-    temperature=0.2,
-    api_key=settings.GOOGLE_API_KEY
-)
+titling_model = get_chat_model(temperature=0.2)
 
 async def generate_and_save_title(conv_id: str, user_prompt: str, assistant_reply: str) -> str:
     """

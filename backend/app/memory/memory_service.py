@@ -2,11 +2,11 @@ import uuid
 import logging
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from app.config import settings
 from app.database import get_pool
 from app.prompts import get_fact_extraction_prompt
+from app.services.llm_factory import get_chat_model
 
 logger = logging.getLogger("memory_service")
 
@@ -38,12 +38,8 @@ class MemoryExtractionResult(BaseModel):
 # Fact extraction prompt loaded from Jinja2 templates (app/prompts/templates/fact_extraction.j2)
 FACT_EXTRACTION_PROMPT = get_fact_extraction_prompt()
 
-# Low-temperature Gemini model for deterministic structured extraction
-_extraction_llm = ChatGoogleGenerativeAI(
-    model=settings.GEMINI_MODEL,
-    temperature=0.1,
-    api_key=settings.GOOGLE_API_KEY,
-)
+# Low-temperature model for deterministic structured extraction
+_extraction_llm = get_chat_model(temperature=0.1)
 _structured_extractor = _extraction_llm.with_structured_output(MemoryExtractionResult)
 
 async def extract_facts_from_turn(user_message: str, assistant_reply: str) -> List[ExtractedFact]:

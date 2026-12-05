@@ -1,5 +1,5 @@
 import pytest
-from app.services.memory_service import ExtractedFact, MemoryExtractionResult
+from app.memory.memory_service import ExtractedFact, MemoryExtractionResult
 
 def test_extracted_fact_schema_validation():
     """Verify standard schema validation for extracted facts."""
