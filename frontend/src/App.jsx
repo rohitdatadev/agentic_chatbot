@@ -5,6 +5,7 @@ import EmptyState from './components/EmptyState';
 import MessageList from './components/MessageList';
 import Composer from './components/Composer';
 import SettingsModal from './components/SettingsModal';
+import ExtensionsModal from './components/ExtensionsModal';
 
 const SETTINGS_KEY = 'rohitp_react_settings_v1';
 const THEME_KEY = 'rohitp_react_theme_v1';
@@ -58,6 +59,7 @@ export default function App() {
   const [threads, setThreads] = useState([]);
   const [activeThreadId, setActiveThreadId] = useState(null);
   const [pendingApproval, setPendingApproval] = useState(null);
+  const [extensionsModalOpen, setExtensionsModalOpen] = useState(false);
 
   // UI state
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -529,6 +531,7 @@ export default function App() {
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           activeThreadTitle={activeThread?.title}
           onClearThread={handleClearThread}
+          onOpenExtensions={() => setExtensionsModalOpen(true)}
           theme={theme}
           onToggleTheme={toggleTheme}
         />
@@ -615,6 +618,12 @@ export default function App() {
         onClose={() => setSettingsModalOpen(false)}
         settings={settings}
         onSave={handleSaveSettings}
+      />
+
+      <ExtensionsModal
+        isOpen={extensionsModalOpen}
+        onClose={() => setExtensionsModalOpen(false)}
+        backendBase={BACKEND_BASE}
       />
     </div>
   );

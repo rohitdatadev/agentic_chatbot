@@ -61,6 +61,14 @@ CREATE TABLE IF NOT EXISTS pii_vault (
 );
 
 CREATE INDEX IF NOT EXISTS idx_pii_vault_conv ON pii_vault(conversation_id);
+
+CREATE TABLE IF NOT EXISTS installed_extensions (
+    extension_id VARCHAR(120) PRIMARY KEY,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    env_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+    installed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
 """
 
 async def _configure_connection(conn):

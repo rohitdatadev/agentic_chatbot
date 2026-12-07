@@ -1,0 +1,102 @@
+[
+  {
+    "id": "github",
+    "name": "GitHub",
+    "description": "Search repositories, inspect code/issues/PRs, and create issues or PRs with approval.",
+    "category": "Developer Tools",
+    "transport": "stdio",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-github"],
+    "required_env": ["GITHUB_PERSONAL_ACCESS_TOKEN"],
+    "approval_required_tools": [
+      "create_issue",
+      "create_pull_request",
+      "push_files",
+      "create_or_update_file",
+      "merge_pull_request",
+      "add_issue_comment"
+    ]
+  },
+  {
+    "id": "gmail",
+    "name": "Gmail",
+    "description": "List, search, read, draft, reply, and send Gmail messages (writes require approval).",
+    "category": "Productivity",
+    "transport": "stdio",
+    "command": "python",
+    "args": ["-m", "app.integrations.google.gmail_mcp"],
+    "required_env": ["GOOGLE_OAUTH_ACCESS_TOKEN"],
+    "approval_required_tools": [
+      "gmail_send_email",
+      "gmail_create_draft",
+      "gmail_reply_message",
+      "gmail_trash_message"
+    ]
+  },
+  {
+    "id": "gdrive",
+    "name": "Google Drive",
+    "description": "Official Google Drive MCP server (search, read, create, copy, manage files).",
+    "category": "Productivity",
+    "transport": "streamable_http",
+    "url": "https://drivemcp.googleapis.com/mcp/v1",
+    "required_env": ["GOOGLE_OAUTH_ACCESS_TOKEN"],
+    "approval_required_tools": [
+      "create_file",
+      "copy_file",
+      "update_file",
+      "delete_file",
+      "share_file",
+      "add_comment_reply"
+    ]
+  },
+  {
+    "id": "gcalendar",
+    "name": "Google Calendar",
+    "description": "Official Google Calendar MCP server (list, suggest times, create, update, delete events).",
+    "category": "Productivity",
+    "transport": "streamable_http",
+    "url": "https://calendarmcp.googleapis.com/mcp/v1",
+    "required_env": ["GOOGLE_OAUTH_ACCESS_TOKEN"],
+    "approval_required_tools": [
+      "create_event",
+      "update_event",
+      "patch_event",
+      "delete_event",
+      "quick_add_event"
+    ]
+  },
+  {
+    "id": "context7",
+    "name": "Context7 Docs",
+    "description": "Fetch up-to-date library and framework documentation directly in chat.",
+    "category": "Documentation",
+    "transport": "stdio",
+    "command": "npx",
+    "args": ["-y", "@upstash/context7-mcp"],
+    "required_env": [],
+    "approval_required_tools": []
+  },
+  {
+    "id": "sequential-thinking",
+    "name": "Sequential Thinking",
+    "description": "Structured step-by-step reasoning tool for complex multi-part problems.",
+    "category": "Reasoning",
+    "transport": "stdio",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+    "required_env": [],
+    "approval_required_tools": []
+  },
+  {
+    "id": "memory-graph",
+    "name": "Knowledge Graph Memory",
+    "description": "Persistent entity-relation knowledge graph MCP server.",
+    "category": "Memory",
+    "transport": "stdio",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-memory"],
+    "required_env": [],
+    "approval_required_tools": []
+  }
+]

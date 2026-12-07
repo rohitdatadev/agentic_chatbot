@@ -1,7 +1,9 @@
+from datetime import datetime
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.state import ChatState
+from app.integrations.mcp.manager import mcp_manager
 from app.memory.context_assembler import assemble_context
 from app.services.llm_factory import get_chat_model
 from app.tools import get_tools
@@ -45,6 +47,13 @@ async def chatbot_node(state: ChatState, config: RunnableConfig):
     can_call_tools = bool(tools) and tool_rounds < MAX_TOOL_ROUNDS_PER_TURN
 
     if can_call_tools:
+        now_str = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z (%A)")
+        if context_messages and isinstance(context_messages[0], SystemMessage):
+            extra_sections = [f"\n\n### Current Date & Time:\n- {now_str}"]
+            hints = mcp_manager.get_context_hints()
+            if hints:
+                extra_sections.append("\n\n### Active Extensions:\n" + "\n".join(f"- {h}" for h in hints))
+            context_messages[0] = SystemMessage(content=context_messages[0].content + "".join(extra_sections))
         if mid_turn_msgs:
             context_messages.extend(mid_turn_msgs)
         model_with_tools = active_model.bind_tools(tools)

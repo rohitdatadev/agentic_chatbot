@@ -1,10 +1,11 @@
 import React from 'react';
-import { PanelLeft, Trash2, Sun, Moon } from 'lucide-react';
+import { PanelLeft, Trash2, Sun, Moon, Plug } from 'lucide-react';
 
 export default function Header({
   onToggleSidebar,
   activeThreadTitle,
   onClearThread,
+  onOpenExtensions,
   theme,
   onToggleTheme,
 }) {
@@ -24,6 +25,14 @@ export default function Header({
       </div>
 
       <div className="nav-right">
+        <button
+          className="action-btn-subtle"
+          onClick={onOpenExtensions}
+          title="Manage MCP Extensions"
+        >
+          <Plug size={13} />
+          <span>Extensions</span>
+        </button>
         <button
           className="action-btn-subtle"
           onClick={onClearThread}

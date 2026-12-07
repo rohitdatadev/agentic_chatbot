@@ -39,8 +39,15 @@ class Settings:
     BROWSER_MAX_STEPS: int = int(os.getenv("BROWSER_MAX_STEPS", "25"))
 
     # Workspace & Security Settings
-    WORKSPACE_ROOT: str = os.getenv("WORKSPACE_ROOT", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+    WORKSPACE_ROOT: str = os.getenv("WORKSPACE_ROOT", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "workspace")))
     ENABLE_SANDBOX_EXEC: bool = os.getenv("ENABLE_SANDBOX_EXEC", "true").lower() in ("true", "1", "yes")
+
+    # OAuth 2.0 Settings (Integrations)
+    OAUTH_REDIRECT_BASE: str = os.getenv("OAUTH_REDIRECT_BASE", "http://localhost:8000").rstrip("/")
+    GITHUB_CLIENT_ID: str = os.getenv("GITHUB_CLIENT_ID", "")
+    GITHUB_CLIENT_SECRET: str = os.getenv("GITHUB_CLIENT_SECRET", "")
+    GOOGLE_OAUTH_CLIENT_ID: str = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
+    GOOGLE_OAUTH_CLIENT_SECRET: str = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "")
 
 settings = Settings()
 

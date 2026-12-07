@@ -5,7 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import init_db, close_db
-from app.routes import approvals_router, chat_router, conversations_router
+from app.integrations.mcp.manager import mcp_manager
+from app.routes import approvals_router, chat_router, conversations_router, integrations_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -24,8 +25,14 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing PostgreSQL pool and Hybrid Memory tables...")
     await init_db()
     logger.info("Database and checkpointer initialized successfully.")
+    try:
+        await mcp_manager.refresh()
+        logger.info("MCP extensions initialized (%d active tools).", len(mcp_manager.get_active_tools()))
+    except Exception as exc:
+        logger.warning("Failed to initialize MCP extensions on startup: %s", exc)
     yield
-    logger.info("Closing database connections...")
+    logger.info("Shutting down MCP extensions and database connections...")
+    await mcp_manager.shutdown()
     await close_db()
     logger.info("Application shutdown complete.")
 
@@ -49,6 +56,7 @@ app.add_middleware(
 app.include_router(chat_router.router)
 app.include_router(conversations_router.router)
 app.include_router(approvals_router.router)
+app.include_router(integrations_router.router)
 
 @app.get("/health")
 async def health_check():

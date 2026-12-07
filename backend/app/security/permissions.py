@@ -52,8 +52,10 @@ _ALLOWED_NPM_RUN_SCRIPTS = {"build", "lint", "test"}
 
 
 def get_workspace_root() -> Path:
-    """Returns the canonicalized workspace root directory."""
-    return Path(settings.WORKSPACE_ROOT).resolve()
+    """Returns the canonicalized workspace root directory, creating it if needed."""
+    root = Path(settings.WORKSPACE_ROOT).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
 
 
 def _is_sensitive_name(name: str) -> bool:

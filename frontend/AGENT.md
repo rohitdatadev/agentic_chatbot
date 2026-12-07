@@ -17,6 +17,7 @@ React 19 + Vite single-page chat interface communicating with the FastAPI backen
   - `Composer.jsx` — Auto-expanding prompt input.
   - `EmptyState.jsx` — New conversation landing view.
   - `SettingsModal.jsx` — UI/theme/settings modal.
+  - `ExtensionsModal.jsx` — Curated MCP extensions catalog modal (install, enable/disable, uninstall).
 - `src/App.css`, `src/index.css` — Application styling and theming.
 - `index.html`, `vite.config.js`, `package.json` — Vite entry and scripts.
 
